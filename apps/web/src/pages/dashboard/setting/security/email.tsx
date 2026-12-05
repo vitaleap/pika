@@ -80,7 +80,7 @@ export const useEmail = (
           type: 'text',
           props: {
             placeholder: t('currentEmailPlaceholder'),
-            maxlength: 100,
+            maxlength: 50,
             clearable: true,
             disabled: true,
           },
@@ -123,7 +123,7 @@ export const useEmail = (
         type: 'text',
         props: {
           placeholder: t('newEmailPlaceholder'),
-          maxlength: 100,
+          maxlength: 50,
           clearable: true,
         },
         slots: { prefix: () => [h(NIcon, { class: 'i-mdi-email' })] },

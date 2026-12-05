@@ -86,6 +86,7 @@ export const zh = {
   UPLOAD_RATE_LIMITED: '上传过于频繁，请稍后再试',
   USER_AGENT_REQUIRED: 'User-Agent 请求头不能为空',
   USER_NOT_FOUND: '用户不存在',
+  USERNAME_MAX_LENGTH: '用户名不能超过{max}个字符',
   USERNAME_REQUIRED: '用户名不能为空',
   VERIFICATION_CODE_EXPIRED: '验证码已过期',
   VERIFICATION_CODE_INCORRECT: '验证码错误',

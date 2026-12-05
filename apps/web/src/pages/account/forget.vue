@@ -123,7 +123,7 @@ const option = computed<FormOption<typeof form.value>>(() => ({
             { required: true, trigger: 'input', message: t('required') },
             { type: 'email', trigger: 'input', message: t('invalidEmail') },
           ],
-          props: { placeholder: t('emailPlaceholder'), maxlength: 100, clearable: true },
+          props: { placeholder: t('emailPlaceholder'), maxlength: 50, clearable: true },
           slots: { prefix: () => [<NIcon class="i-mdi-email"></NIcon>] },
         },
     {

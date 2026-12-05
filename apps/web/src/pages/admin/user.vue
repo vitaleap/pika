@@ -197,6 +197,7 @@ const tableOption = computed<TableOption<UserItem>>(() => ({
       props: { minWidth: 160 },
       formProps: {
         type: 'input',
+        props: { maxlength: 50 },
         rule: { required: true, message: t('nameRequired') },
       },
       render: (row) => (
@@ -210,7 +211,7 @@ const tableOption = computed<TableOption<UserItem>>(() => ({
       key: 'email',
       label: t('email'),
       props: { minWidth: 240 },
-      formProps: { type: 'input' },
+      formProps: { type: 'input', props: { maxlength: 50 } },
       render: (row) => renderContact(row.email, row.emailVerified),
     },
     {
@@ -223,7 +224,7 @@ const tableOption = computed<TableOption<UserItem>>(() => ({
       key: 'phoneNumber',
       label: t('phoneNumber'),
       props: { minWidth: 200 },
-      formProps: { type: 'input' },
+      formProps: { type: 'input', props: { maxlength: 20 } },
       render: (row) => renderContact(row.phoneNumber, row.phoneNumberVerified),
     },
     {

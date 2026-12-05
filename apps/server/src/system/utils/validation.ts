@@ -5,6 +5,9 @@ import { isPassword } from '@pika/shared'
 /** 邮箱最大长度，与 `user.email` 字段的 varchar(50) 对齐 */
 export const EMAIL_MAX_LENGTH = 50
 
+/** 登录用户名最大长度，与 `user_login_log.username` 字段的 varchar(50) 对齐 */
+export const USERNAME_MAX_LENGTH = 50
+
 /**
  * 邮箱本地部分（`@` 前）：仅字母数字与 `_ -`，允许用点分段，但不得首尾或连续出现点。
  * 同时禁掉 `+` 等子地址派生写法（如 `name+随机串@gmail.com`），避免无限注册

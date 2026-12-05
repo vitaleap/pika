@@ -7,6 +7,8 @@ import { afterAll, describe, expect, test } from 'bun:test'
 
 // 上传目录由 .env.test 的 FILE_PATH 指定；config.ts 在模块顶层快照配置，在此处赋值已太晚
 const uploadPath = resolve(process.cwd(), '.tmp/test-file-uploads')
+// 上传生成的文件名：20 位雪花 ID + 12 位 base36 随机后缀，可排序且不可枚举
+const uploadNamePattern = /^\d{20}[a-z0-9]{12}\.png$/
 
 /**
  * 假对象存储：仅实现 HEAD / GET，代替真实 OSS 被服务端访问。
@@ -23,7 +25,7 @@ const fakeOss = Bun.serve({
   fetch(req) {
     const key = new URL(req.url).pathname.split('/').at(-1) ?? ''
     fakeOssRequests.push(`${req.method} ${key}`)
-    if (!/^[0-9]+\.png$/.test(key)) {
+    if (!uploadNamePattern.test(key)) {
       return new Response(null, { status: 404 })
     }
     return new Response(req.method === 'HEAD' ? null : storedBytes, {
@@ -89,14 +91,60 @@ describe('fileRouter', () => {
     expect(uploaded).not.toBeNull()
 
     const filename = uploaded!.url.split('/').at(-1)!
+    expect(filename).toMatch(uploadNamePattern)
     const { response: downloadResponse, status: downloadStatus } = await api.system
       .file({ filename })
       .get()
     expect(downloadStatus).toBe(200)
     expect(downloadResponse.headers.get('content-disposition')).toMatch(
-      /^attachment; filename="[0-9]+\.png"$/,
+      /^attachment; filename="\d{20}[a-z0-9]{12}\.png"$/,
     )
     expect(downloadResponse.headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
+  test('异常扩展名规范化为无后缀，上传后仍可下载', async () => {
+    const accessToken = await getAccessToken()
+    const { file: originalFile } = await ConfigService.get()
+    try {
+      // 无后缀文件的 MIME 会被推断为 application/octet-stream，默认白名单不含，需显式放开
+      await ConfigService.update({
+        file: {
+          ...originalFile,
+          allowedTypes: [...originalFile.allowedTypes, 'application/octet-stream'],
+        },
+      })
+      for (const name of ['photo.', 'a.my-file', 'README']) {
+        const file = new File(['hello'], name, { type: 'text/plain' })
+        const { data: uploaded, response } = await uploadFile(file, accessToken)
+        expect(response.status).toBe(200)
+        const filename = uploaded!.url.split('/').at(-1)!
+        expect(filename).toMatch(/^\d{20}[a-z0-9]{12}$/)
+        expect((await api.system.file({ filename }).get()).status).toBe(200)
+      }
+    } finally {
+      await ConfigService.update({ file: originalFile })
+    }
+  })
+
+  test('多点文件名只保留最后一段扩展名', async () => {
+    const accessToken = await getAccessToken()
+    const { file: originalFile } = await ConfigService.get()
+    try {
+      await ConfigService.update({
+        file: {
+          ...originalFile,
+          allowedTypes: [...originalFile.allowedTypes, 'application/gzip'],
+        },
+      })
+      const file = new File(['hello'], 'archive.tar.gz', { type: 'text/plain' })
+      const { data: uploaded, response } = await uploadFile(file, accessToken)
+      expect(response.status).toBe(200)
+      const filename = uploaded!.url.split('/').at(-1)!
+      expect(filename).toMatch(/^\d{20}[a-z0-9]{12}\.gz$/)
+      expect((await api.system.file({ filename }).get()).status).toBe(200)
+    } finally {
+      await ConfigService.update({ file: originalFile })
+    }
   })
 
   test('后台修改文件配置后无需重启即生效', async () => {
@@ -129,12 +177,22 @@ describe('fileRouter', () => {
   })
 
   test('下载不存在的文件返回 404', async () => {
-    const { status } = await api.system.file({ filename: '9999999999999999999.png' }).get()
+    const { status } = await api.system
+      .file({ filename: `${'0'.repeat(20)}abcdefghijkl.png` })
+      .get()
     expect(status).toBe(404)
   })
 
+  test('不符合命名格式的文件名直接拒绝，不查存储', async () => {
+    for (const filename of ['1712345678901.png', 'abc.png', '..png']) {
+      const { status } = await api.system.file({ filename }).get()
+      expect(status).toBe(422)
+    }
+  })
+
   describe('对象存储直链', () => {
-    // 每个用例用不同文件名，避免命中上一个用例留下的直链缓存
+    // 文件名需符合上传规则（20 位雪花 ID + 12 位随机后缀）；各用例取值不同，避免命中直链缓存
+    const ossFilename = (id: number) => `${String(id).padStart(20, '0')}a1b2c3d4e5f6.png`
     const ossConfig = {
       ossEnabled: true as const,
       ossEndpoint: `http://127.0.0.1:${fakeOss.port}`,
@@ -151,7 +209,7 @@ describe('fileRouter', () => {
       fetch(`${baseUrl}/system/file/${filename}`, { redirect: 'manual' })
 
     test('未隐藏文件 URL 时 302 跳转到强制附件下载的直链', async () => {
-      const filename = '1712345678901.png'
+      const filename = ossFilename(1)
       const { file: originalFile } = await ConfigService.get()
       fakeOssRequests.length = 0
       try {
@@ -174,7 +232,7 @@ describe('fileRouter', () => {
     })
 
     test('直链缓存只在存储位置变更时失效', async () => {
-      const filename = '1712345678902.png'
+      const filename = ossFilename(2)
       const { file: originalFile } = await ConfigService.get()
       fakeOssRequests.length = 0
       const headCount = () => fakeOssRequests.filter((req) => req === `HEAD ${filename}`).length
@@ -202,7 +260,7 @@ describe('fileRouter', () => {
     })
 
     test('隐藏文件 URL 时由服务端代理下载且强制附件', async () => {
-      const filename = '1712345678903.png'
+      const filename = ossFilename(3)
       const { file: originalFile } = await ConfigService.get()
       fakeOssRequests.length = 0
       try {

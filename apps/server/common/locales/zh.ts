@@ -8,6 +8,7 @@ export const zh = {
   FILENAME_INVALID: '文件名不合法',
   FILENAME_REQUIRED: '文件名不能为空',
   FORBIDDEN: '禁止访问',
+  OSS_REGION_REQUIRED: 'OSS Region 不能为空',
   UNAUTHORIZED: '未授权',
   VALIDATION_ERROR: '内容不合法',
 } as const

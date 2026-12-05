@@ -9,7 +9,7 @@ import { EmailService } from '@/system/services/email'
 import { UserRepository } from '@/system/repositories/user'
 import { UserMultiFactorRepository } from '@/system/repositories/user-multi-factor'
 import { userMultiFactor, userMultiFactorLog } from '@/system/schemas/user-multi-factor'
-import { userLoginLog } from '@/system/schemas/user-login-log'
+import { userLoginLog, USER_AGENT_MAX_LENGTH } from '@/system/schemas/user-login-log'
 import { hashPassword } from '@/common/utils/crypto'
 import { generateTotp, generateTotpSecret, verifyTotp } from '@/common/utils/totp'
 
@@ -827,5 +827,21 @@ describe('多因素验证', () => {
       { headers: authHeaders() },
     )
     expect(generated!.codes).toHaveLength(10)
+  })
+
+  test('超长 User-Agent 写入多因素日志时截断而非报错', async () => {
+    await UserMultiFactorRepository.saveLog({
+      userId: lockUserId,
+      type: 'totp',
+      ip: '10.99.99.32',
+      userAgent: 'a'.repeat(USER_AGENT_MAX_LENGTH + 100),
+      success: true,
+    })
+
+    const [log] = await useDb()
+      .select()
+      .from(userMultiFactorLog)
+      .where(eq(userMultiFactorLog.ip, '10.99.99.32'))
+    expect(log?.userAgent).toHaveLength(USER_AGENT_MAX_LENGTH)
   })
 })

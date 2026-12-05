@@ -50,12 +50,13 @@ export abstract class UserService {
 
     if (Object.keys(updateData).length > 0) {
       await UserRepository.updateById(userId, updateData)
+      await cache.del(userId)
     }
 
     return {
       id: user.id,
-      name: updateData.name || user.name,
-      picture: updateData.picture || user.picture || undefined,
+      name: updateData.name ?? user.name,
+      picture: updateData.picture ?? user.picture ?? undefined,
     }
   }
 

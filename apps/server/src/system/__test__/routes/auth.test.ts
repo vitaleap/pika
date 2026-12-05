@@ -1,12 +1,16 @@
 import dayjs from 'dayjs'
+import { eq } from 'drizzle-orm'
 import { treaty } from '@elysia/eden'
 import { type Api, startApp } from '@/app'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { cache } from '@/common/cache'
+import { useDb } from '@/common/db'
 import { UserRepository } from '@/system/repositories/user'
 import { ConfigService } from '@/system/services/config'
 import { EmailService } from '@/system/services/email'
 import { SmsService } from '@/system/services/sms'
+import { userLoginLog, USER_AGENT_MAX_LENGTH } from '@/system/schemas/user-login-log'
+import { USERNAME_MAX_LENGTH } from '@/system/utils/validation'
 import { hashPassword } from '@/common/utils/crypto'
 
 const phone = '13800000525'
@@ -19,6 +23,9 @@ const missingPhone = '13800000725'
 // 注册用例专用账号，避免与登录用例互相干扰
 const registerPhone = '13800000825'
 const registerEmail = 'code-register@gmail.com'
+// 超长 User-Agent 用例专用账号，避免与其他用例共享失败计数
+const longUaUsername = 'long-ua-user'
+const longUserAgent = 'a'.repeat(USER_AGENT_MAX_LENGTH + 100)
 
 // update 的 auth 是整体配置对象，需先读出再覆盖 regType；走 Service 以同步失效配置缓存
 const setRegType = async (regType: 'email' | 'phone') => {
@@ -240,5 +247,37 @@ describe('登录与 Token', () => {
       headers: { Authorization: `Bearer ${refreshedTokenInfo!.access_token}` },
     })
     expect(refreshedAccessStatus).toBe(200)
+  })
+
+  test('超长 username 被参数校验拦截，不会因日志列超长而返回 500', async () => {
+    const { status } = await api.system.oauth.token.post({
+      grant_type: 'password',
+      username: 'a'.repeat(USERNAME_MAX_LENGTH + 1),
+      password,
+    })
+    expect(status).toBe(422)
+  })
+
+  test('超长 User-Agent 被截断后仍可正常登录', async () => {
+    const { status } = await api.system.oauth.token.post(
+      { grant_type: 'password', username: email, password },
+      { headers: { 'user-agent': longUserAgent } },
+    )
+    expect(status).toBe(200)
+  })
+
+  test('超长 User-Agent 下登录失败仍写入失败日志，不绕过失败次数统计', async () => {
+    const { status } = await api.system.oauth.token.post(
+      { grant_type: 'password', username: longUaUsername, password: 'WrongPassword123' },
+      { headers: { 'user-agent': longUserAgent } },
+    )
+    expect(status).toBe(401)
+
+    const [log] = await useDb()
+      .select()
+      .from(userLoginLog)
+      .where(eq(userLoginLog.username, longUaUsername))
+    expect(log?.success).toBe(false)
+    expect(log?.userAgent).toHaveLength(USER_AGENT_MAX_LENGTH)
   })
 })

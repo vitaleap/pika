@@ -277,4 +277,14 @@ describe('并发 i18n 隔离', () => {
       }
     }
   })
+
+  test('elysia-common 以裸 key 调用的文案已注册到 COMMON', () => {
+    // createFilesService 以裸 key 调用 t()，由 common/files.ts 补全 COMMON. 前缀；缺 key 时错误响应会退化为原始 token。
+    expect(translateMessage(t('COMMON.OSS_REGION_REQUIRED'), 'zh')?.message).toBe(
+      'OSS Region 不能为空',
+    )
+    expect(translateMessage(t('COMMON.OSS_REGION_REQUIRED'), 'en')?.message).toBe(
+      'OSS Region is required',
+    )
+  })
 })

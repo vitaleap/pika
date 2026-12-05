@@ -57,7 +57,7 @@ export const useOption = (onOk: () => void) => {
         key: 'username',
         props: {
           placeholder: t('accountPlaceholder'),
-          maxlength: 40,
+          maxlength: 50,
           clearable: true,
           // 标记为账号字段，供 Bitwarden 等识别并填充
           inputProps: {

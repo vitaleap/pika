@@ -109,27 +109,35 @@ export abstract class ConfigService {
     return ConfigService.GetRespSchema.parse(data)
   }
 
+  /**
+   * 读取 → 合并 → 校验 → 写入在同一把锁内完成，
+   * 避免并发 PATCH / reset 互相覆盖，或落库一份连读取都无法通过校验的配置。
+   */
+  private static patch = async (data: Partial<AppConfig>) => {
+    await cache.lock('system:config:update', async () => {
+      const merged = mergeConfig(await ConfigRepository.get(), data)
+      const parsed = ConfigService.UpdateRespSchema.safeParse(merged)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]!
+        throw new HttpError(issue.message, 422, issue.path.join('.'))
+      }
+      await ConfigRepository.updateById(merged.id, merged)
+    })
+  }
+
   static update = async (
     body: z.infer<typeof ConfigService.UpdateBodySchema>,
   ): Promise<z.infer<typeof ConfigService.UpdateRespSchema>> => {
     if (Object.keys(body).length === 0) {
       throw new HttpError(t('SYSTEM.CONFIG_UPDATE_REQUIRED'), 400)
     }
-    // 校验通过后再写入，避免落库一份连读取都无法通过校验的配置。
-    const patch = body as Partial<AppConfig>
-    const current = await ConfigRepository.get()
-    const merged = ConfigService.UpdateRespSchema.safeParse(mergeConfig(current, patch))
-    if (!merged.success) {
-      const issue = merged.error.issues[0]!
-      throw new HttpError(issue.message, 422, issue.path.join('.'))
-    }
-    await ConfigRepository.update(patch)
+    await ConfigService.patch(body as Partial<AppConfig>)
     await ConfigService.clearCache()
     return ConfigService.get()
   }
 
   static reset = async (): Promise<z.infer<typeof ConfigService.ResetRespSchema>> => {
-    await ConfigRepository.update({
+    await ConfigService.patch({
       auth: {
         regEnabled: true,
         loginTypes: ['password'],

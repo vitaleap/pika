@@ -17,7 +17,7 @@ import {
   mfaSchema,
   type MultiFactorVerify,
 } from './multi-factor'
-import { emailSchema, passwordSchema } from '@/system/utils/validation'
+import { emailSchema, passwordSchema, USERNAME_MAX_LENGTH } from '@/system/utils/validation'
 import { HttpError } from '@pika/elysia-plugins'
 import { zodDayjs } from '@/common/zod'
 import { isEmail, isPhone, validateEmail } from '@pika/shared'
@@ -102,7 +102,12 @@ export abstract class AuthService {
   static OAuthTokenPasswordSchema = z
     .object({
       grant_type: z.literal('password'),
-      username: z.string().trim().min(1, t('SYSTEM.USERNAME_REQUIRED')),
+      // 超长输入直接 422，避免写日志时数据库报错导致 500 与失败计数丢失
+      username: z
+        .string()
+        .trim()
+        .min(1, t('SYSTEM.USERNAME_REQUIRED'))
+        .max(USERNAME_MAX_LENGTH, t('SYSTEM.USERNAME_MAX_LENGTH', { max: USERNAME_MAX_LENGTH })),
       password: z.string().min(1, t('SYSTEM.PASSWORD_REQUIRED')),
       scope: z.string().optional(),
     })

@@ -17,4 +17,9 @@ const createAdapter = () => {
   return new FileAdapter(resolvePath(cacheUrl))
 }
 
-export const cache = new Cache({ adapter: createAdapter() })
+export const cache = new Cache({
+  adapter: createAdapter(),
+  // 限流等锁上限仅 300ms，默认 100ms 轮询会让同 key 并发大量误杀（实测 20 并发只放行 4 个）；
+  // 10ms 下单次等锁最多 30 次 setnx，有界。不调 lockWatchDogSeconds 以免影响长临界区
+  lockAcquireIntervalMs: 10,
+})

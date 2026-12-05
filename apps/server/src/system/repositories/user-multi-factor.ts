@@ -8,7 +8,7 @@ import {
   type RecoveryCodeItem,
   type UserMultiFactorLogInsert,
 } from '@/system/schemas/user-multi-factor'
-import { loginFailReasons } from '@/system/schemas/user-login-log'
+import { loginFailReasons, truncateUserAgent } from '@/system/schemas/user-login-log'
 import { user } from '../schemas/user'
 
 export abstract class UserMultiFactorRepository {
@@ -120,7 +120,9 @@ export abstract class UserMultiFactorRepository {
   }
 
   static async saveLog(data: Omit<UserMultiFactorLogInsert, 'id' | 'createAt'>): Promise<void> {
-    await useDb().insert(userMultiFactorLog).values(data)
+    await useDb()
+      .insert(userMultiFactorLog)
+      .values({ ...data, userAgent: truncateUserAgent(data.userAgent) })
   }
 
   /** 统计时间窗口内的验证失败次数，用于限制暴力尝试；重放已用过的验证码不计入 */

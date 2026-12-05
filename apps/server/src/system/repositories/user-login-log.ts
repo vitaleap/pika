@@ -1,6 +1,7 @@
 import { eq, and, desc, ilike, or, sql } from 'drizzle-orm'
 import {
   userLoginLog,
+  truncateUserAgent,
   type DeviceType,
   type LoginType,
   type UserLoginLogInsert,
@@ -39,6 +40,7 @@ export abstract class UserLoginLogRepository {
       .insert(userLoginLog)
       .values({
         ...data,
+        userAgent: truncateUserAgent(data.userAgent),
         deviceType: detectDeviceType(data.userAgent),
       })
       .returning()

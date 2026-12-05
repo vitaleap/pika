@@ -10,6 +10,7 @@ export const en = {
   FILENAME_INVALID: 'Invalid filename',
   FILENAME_REQUIRED: 'Filename is required',
   FORBIDDEN: 'Forbidden',
+  OSS_REGION_REQUIRED: 'OSS Region is required',
   UNAUTHORIZED: 'Unauthorized',
   VALIDATION_ERROR: 'Invalid content',
 } satisfies I18nLocaleMessages<typeof zh>

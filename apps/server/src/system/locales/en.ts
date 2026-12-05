@@ -99,6 +99,7 @@ export const en = {
   UPLOAD_RATE_LIMITED: 'Uploading too frequently. Please try again later',
   USER_AGENT_REQUIRED: 'User-Agent header is required',
   USER_NOT_FOUND: 'User not found',
+  USERNAME_MAX_LENGTH: 'Username must not exceed {max} characters',
   USERNAME_REQUIRED: 'Username is required',
   VERIFICATION_CODE_EXPIRED: 'Verification code has expired',
   VERIFICATION_CODE_INCORRECT: 'Incorrect verification code',

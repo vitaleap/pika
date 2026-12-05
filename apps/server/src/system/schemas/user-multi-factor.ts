@@ -1,5 +1,6 @@
 import { index, snakeCase, uniqueIndex } from 'drizzle-orm/pg-core'
 import { baseColumns, jsonType } from '@/common/db/base/columns'
+import { USER_AGENT_MAX_LENGTH } from './user-login-log'
 
 /** 多因素类型：身份验证器（TOTP）与恢复码 */
 export const multiFactorTypes = ['totp', 'recovery_code'] as const
@@ -45,7 +46,7 @@ export const userMultiFactorLog = snakeCase.table(
     userId: t.varchar({ length: 20 }).notNull(),
     type: t.varchar({ length: 20, enum: multiFactorTypes }).notNull(),
     ip: t.varchar({ length: 50 }).notNull(),
-    userAgent: t.varchar({ length: 1024 }).notNull(),
+    userAgent: t.varchar({ length: USER_AGENT_MAX_LENGTH }).notNull(),
     success: t.boolean().notNull(),
     failReason: t.varchar({ length: 255 }),
   }),

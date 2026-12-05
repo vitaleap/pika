@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { extname } from 'node:path'
 import type { DownloadResult, FileConfig } from '@pika/elysia-common'
 import { cache } from '@/common/cache'
@@ -9,7 +9,14 @@ import { ConfigService } from '@/system/services/config'
 import { z } from 'zod'
 import { download, upload } from '@/common/files'
 
-const FILE_NAME_PATTERN = /^[0-9]+(?:\.[a-zA-Z0-9]+)?$/
+/** 文件名严格匹配新格式：20 位雪花 ID + 12 位 base36 随机后缀 + 可选扩展名 */
+const FILE_NAME_PATTERN = /^\d{20}[a-z0-9]{12}(?:\.[a-z0-9]+)?$/
+
+/** base36 每字符约 5.17 bit，12 位约 62 bit；`randomInt` 是 CSPRNG，且不取模以避免分布偏差 */
+const RANDOM_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
+
+const randomSuffix = () =>
+  Array.from({ length: 12 }, () => RANDOM_ALPHABET[randomInt(RANDOM_ALPHABET.length)]).join('')
 
 /** 直链缓存前缀；同一文件在有效期内复用预签名 URL，避免重复签名 */
 const URL_CACHE_KEY = 'system:file:url'
@@ -57,8 +64,11 @@ export abstract class FileService {
     body: z.infer<typeof FileService.UploadBodySchema>,
   ): Promise<z.infer<typeof FileService.UploadRespSchema>> => {
     const originalName = body.file.name || 'unknown'
-    const fileExt = extname(originalName).toLowerCase()
-    const fileName = `${snowflake.nextId()}${fileExt}`
+    const rawExt = extname(originalName).toLowerCase()
+    // 只保留常规扩展名；`photo.` / `a.my-file` 等异常值视为无后缀，避免生成无法下载的文件名
+    const fileExt = /^\.[a-z0-9]{1,16}$/.test(rawExt) ? rawExt : ''
+    // 雪花 ID 补足 20 位，跨长度时字典序仍等于时间序；随机后缀用于防枚举
+    const fileName = `${snowflake.nextId().padStart(20, '0')}${randomSuffix()}${fileExt}`
     await upload(body.file, fileName)
     return {
       name: originalName,
