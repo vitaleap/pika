@@ -9,7 +9,7 @@
 | access token 泄露      | 旧凭证校验 + MFA 二次验证           |
 | 越权访问他人数据       | 身份只取 token + 资源归属校验       |
 
-锁与限流都基于 `cache`（`@/common/cache`），多机部署需把 `CACHE_URL` 指向 Redis 或共享目录。
+锁与限流都基于 `cache`（`@/common/cache`），多机部署需把 `CACHE_URL` 指向 Redis。
 
 ## cache.lock
 

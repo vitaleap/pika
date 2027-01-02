@@ -10,7 +10,7 @@ import type { PGlite } from '@electric-sql/pglite'
 export type Db = PgAsyncDatabase<PgQueryResultHKT, EmptyRelations>
 export type Tx = PgAsyncTransaction<PgQueryResultHKT, EmptyRelations>
 /** 对业务暴露的执行器：不允许直接开事务，事务统一走 withTransaction */
-export type DbExecutor = Omit<Db, 'transaction'>
+export type DbExecutor = Omit<Db, 'transaction' | '_'>
 
 /** 内部类型，保留 $client 供 closeDb 使用 */
 export type DbWithClient =

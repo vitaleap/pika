@@ -1,23 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import { Cache, CacheAdapter } from '@seepine/cache'
+import { Cache, CacheAdapter, MemoryAdapter, type CacheLockOptions } from '@seepine/cache'
 import { getRateLimitTimes, RateLimitError, rateLimit, type RateLimitCache } from '@pika/rate-limit'
 
 /** 模拟 Redis：读写都有真实异步 IO 延迟，用于暴露「读 → 改 → 写」的并发窗口 */
 class SlowAdapter extends CacheAdapter {
   private store = new Map<string, unknown>()
+  private readonly lockAdapter = new MemoryAdapter()
 
   async set<T>(key: string, value: T) {
     await Bun.sleep(1)
     this.store.set(key, value)
   }
 
-  async setnx<T>(key: string, value: T) {
-    await Bun.sleep(1)
-    // 检查与写入之间不能有 await，才能模拟 Redis SET NX 的原子性
-    if (this.store.has(key)) {
-      throw new Error('key exists')
-    }
-    this.store.set(key, value)
+  lock<T>(key: string, fn: () => Promise<T> | T, options: CacheLockOptions): Promise<T> {
+    return this.lockAdapter.lock(key, fn, options)
   }
 
   async get<T>(key: string): Promise<T | undefined> {

@@ -68,39 +68,61 @@ const [row] = await useDb()
 - 天：`dayjs().startOf('day')` / `dayjs().endOf('day')`
 - 月：`dayjs().startOf('month')` / `dayjs().endOf('month')`
 
+## 数据库异常
+
+事务内外通过 `useDb()` 或 `tx` 执行查询时，带 SQLSTATE 的数据库错误统一转换为 `DbError` 或其子类。业务层可用 `instanceof UniqueViolationDbError` 等判断约束冲突。业务异常原样抛出，不会因 `cause` 中的数据库错误触发重试。
+
 ## 事务
 
-- 多条写入需要原子性时，统一用 `withTransaction`（来自 `@/common/db`）：
+统一用 `withTransaction`（来自 `@/common/db`）开启事务，不要调用 `useDb().transaction()`。
 
-  ```ts
-  await withTransaction(async () => {
-    await UserRepository.save(user)
-    await ConfigRepository.update(config)
-  })
-  ```
+```ts
+// 直接使用 tx 操作数据库
+await withTransaction(async (tx) => {
+  await tx.delete(userPreference).where(eq(userPreference.userId, id))
+  await tx.delete(userMultiFactor).where(eq(userMultiFactor.userId, id))
+})
 
-- 回调内的 `useDb()` 自动落到当前事务，Repository 无需传 `tx`。
-- 不要使用 `useDb().transaction()` 另开连接。
-- 事务内不要并发调用会开事务的方法，顺序执行：
+// Repository 方法内部用 useDb()，无需传 tx
+await withTransaction(async () => {
+  await UserRepository.updateById(id, { loginAt: dayjs() })
+  await UserLoginLogRepository.save(loginLog)
+})
+```
 
-  ```ts
-  // ❌ A、B 内部各自开了事务
-  await withTransaction(async () => {
-    await Promise.all([A(), B()])
-  })
-  // ❌ 内存锁存在竞争问题
-  await withTransaction(async () => {
-    A()
-    await cache.lock('key', () => B())
-  })
+### 嵌套与并发
 
-  // ✅
-  await withTransaction(async () => {
+- 嵌套事务只能顺序执行，禁止 `Promise.all`。
+- 事务内所有异步操作都要 `await`。
+- 需要互斥时，先加锁再开事务，锁包住整个事务。
+- 局部回滚：外层 `try/catch` 内层 `withTransaction`。
+- 回调结束前必须等完所有嵌套事务。
+
+```ts
+// ✅ 互斥：锁包住事务
+await cache.lock('key', () =>
+  withTransaction(async () => {
     await A()
     await B()
-  })
-  ```
+  }),
+)
 
-- 嵌套调用降级为 savepoint（内层失败只回滚内层），`options` 只在最外层生效，其余情况被忽略并告警；非法入参在嵌套调用中同样立即报错。
-- `retries` 仅对可重试错误（40001 序列化冲突 / 40P01 死锁）生效，必须是非负整数，默认 0；开启后回调必须可重放，事务内不能有外部副作用。
-- `timeoutMs` 必须是正整数（毫秒），设置语句超时，仅 PostgreSQL 生效，PGlite 忽略。
+// ✅ 局部回滚
+await withTransaction(async () => {
+  await A()
+  try {
+    await withTransaction(async () => {
+      await B()
+    })
+  } catch {
+    // B 已回滚，A 仍可提交
+  }
+})
+```
+
+### 事务选项
+
+仅在最外层通过 `withTransaction(fn, options)` 设置：
+
+- `retries`：序列化失败或死锁重试次数，默认 `0`；开启时把邮件等外部操作移到事务外。
+- `timeoutMs`：单条 SQL 超时（毫秒），仅 PostgreSQL 生效。

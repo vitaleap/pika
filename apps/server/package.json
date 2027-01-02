@@ -25,7 +25,7 @@
     "@pika/elysia-plugins": "workspace:*",
     "@pika/rate-limit": "workspace:*",
     "@pika/shared": "workspace:*",
-    "@seepine/cache": "^0.1.6",
+    "@seepine/cache": "^0.2.0",
     "@seepine/captcha": "^0.1.6",
     "drizzle-orm": "^1.0.0-rc.4",
     "elysia": "^2.0.0-rc.4",

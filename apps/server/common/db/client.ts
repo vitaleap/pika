@@ -33,11 +33,15 @@ const createDb = async (): Promise<DbWithClient | undefined> => {
   return pgliteDriver({ client })
 }
 
-if (globalThis._db === undefined) {
+const initDb = () => {
   globalThis._db = createDb().catch((error) => {
     globalThis._db = undefined
     throw error
   })
+}
+
+if (globalThis._db === undefined) {
+  initDb()
 }
 
 let db = await globalThis._db
@@ -53,10 +57,7 @@ export const requireDb = (): DbWithClient => {
 /** 连接被关闭后重新创建，供测试环境在每个用例文件结束时真正关闭后复用 */
 const ensureDb = async (): Promise<DbWithClient> => {
   if (db === undefined) {
-    globalThis._db = createDb().catch((error) => {
-      globalThis._db = undefined
-      throw error
-    })
+    initDb()
     db = await globalThis._db
   }
   return requireDb()

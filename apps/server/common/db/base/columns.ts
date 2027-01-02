@@ -6,18 +6,11 @@ import { customType } from 'drizzle-orm/pg-core'
 import type { PgColumnsBuilders } from 'drizzle-orm/pg-core/columns/all'
 
 const getCurrentUserId = () => {
-  const defaultVal = sql<null>`NULL`
-  if (!globalThis.ctx) {
-    return defaultVal
+  const user = globalThis.ctx?.safeGet('user')
+  if (!user?.success || !user.data.sub) {
+    return sql<null>`NULL`
   }
-  const safe = globalThis.ctx.safeGet('user')
-  if (!safe.success) {
-    return defaultVal
-  }
-  if (!safe.data.sub) {
-    return defaultVal
-  }
-  return safe.data.sub
+  return user.data.sub
 }
 
 // 自定义 Dayjs 类型

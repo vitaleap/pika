@@ -29,7 +29,7 @@
         "@pika/elysia-plugins": "workspace:*",
         "@pika/rate-limit": "workspace:*",
         "@pika/shared": "workspace:*",
-        "@seepine/cache": "^0.1.6",
+        "@seepine/cache": "^0.2.0",
         "@seepine/captcha": "^0.1.6",
         "drizzle-orm": "^1.0.0-rc.4",
         "elysia": "^2.0.0-rc.4",
@@ -584,7 +584,7 @@
 
     "@rollup/pluginutils": ["@rollup/pluginutils@5.5.1", "", { "dependencies": { "@types/estree": "^1.0.0", "estree-walker": "^2.0.2", "picomatch": "^4.0.2" }, "peerDependencies": { "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-P9ZvnfouRu4MSC+ilERaw6FmZs8zqKhpHxEs4aGDGWQAMzQGXnhvCSvoNwokfNvdt7t3Y5Y4p6gStQgezeIqug=="],
 
-    "@seepine/cache": ["@seepine/cache@0.1.6", "", { "dependencies": { "async-lock": "^1.4.1", "lru-cache": "^11.2.6" } }, "sha512-KpjmcmlbJb5WutQ2nYCjzxl70vWGmwQ+2UoHRy1om7wwv1fMjIyp8nRwTicg7cI8YpWJCWNa4jir6eeC2t2o/A=="],
+    "@seepine/cache": ["@seepine/cache@0.2.0", "", { "dependencies": { "lru-cache": "^11.2.6" } }, "sha512-79L4yU+ey88jc9BEvi7U5dnhPTvmnzLTcVWXsqWFlrqXFWAcaarQQBrQz9zscXhOARBUlYWYtC9WzU9FtHOjRw=="],
 
     "@seepine/captcha": ["@seepine/captcha@0.1.6", "", { "dependencies": { "canvaskit-wasm": "^0.42.0" } }, "sha512-WUqPOO1QSIU7oZt7p4uk/BviZHhLJsTZ6/HGkTUiftzB3ZcG1g4sfLcEoSCAeq3LaxzTQFWx5w3cQtxq6iOtfw=="],
 
@@ -769,8 +769,6 @@
     "ast-kit": ["ast-kit@2.2.0", "", { "dependencies": { "@babel/parser": "^7.28.5", "pathe": "^2.0.3" } }, "sha512-m1Q/RaVOnTp9JxPX+F+Zn7IcLYMzM8kZofDImfsKZd8MbR+ikdOzTeztStWqfrqIxZnYWryyI9ePm3NGjnZgGw=="],
 
     "ast-walker-scope": ["ast-walker-scope@0.10.0", "", { "dependencies": { "@babel/parser": "^8.0.0", "@babel/types": "^8.0.0", "ast-kit": "^3.0.0" } }, "sha512-KzvoxDfXNz2Gm8KYLh47K3qcY3Zza3WKOuh2xoqa7LBu6MDKWAZLovJtU9DuAd/Er+rhQHCRn619lHS5U+qmhw=="],
-
-    "async-lock": ["async-lock@1.5.0", "", {}, "sha512-JgULma1mWaHlyJ67lvicyel5Cq+k55bXafE0gyvJBdHkH0vdE/IGGDF1glNyRInisNS6pZL2oho96S6Hw68kfQ=="],
 
     "async-validator": ["async-validator@4.2.5", "", {}, "sha512-7HhHjtERjqlNbZtqNqy2rckN/SpOOlmDliet+lP7k+eKZEjPk3DgyeU9lIXLdeLz0uBbbVp+9Qdow9wJWgwwfg=="],
 
